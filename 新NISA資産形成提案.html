@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新NISA 資産形成戦略 2026 | インタラクティブ提案書</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', sans-serif; background-color: #fdfbf7; color: #1f2937; }
+        .chart-container { position: relative; width: 100%; max-width: 800px; margin: 0 auto; height: 350px; max-height: 400px; }
+        .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .tab-active { border-bottom: 2px solid #b45309; color: #78350f; background-color: #fffbeb; }
+        .tab-inactive { color: #6b7280; }
+        .tab-inactive:hover { color: #374151; background-color: #f3f4f6; }
+    </style>
+    <!-- Chosen Palette: Warm Financial Neutrals (Background: #fdfbf7, Primary: #78350f (Earth Brown/Gold), Accent: #059669 (Growth Green), Text: #1f2937) -->
+    <!-- Application Structure Plan:
+         1. Hero Section: Sets the context of "Defense" vs "Offense" in 2026.
+         2. Simulation Dashboard: The core interactive element. Users can toggle between "Royal Road", "Active", and "Aggressive" scenarios. This directly visualizes the "10-Year Outlook" section of the report. It uses a Line Chart for growth and big metric cards for results.
+         3. Core-Satellite Strategy Visualizer: Explains the recommended portfolio. A Doughnut chart represents the 70/30 split. Clicking segments reveals details about specific assets (Global vs Tech/India), facilitating understanding of roles.
+         4. Asset Deep Dive: A card-based grid detailing the pros/cons of the specific funds mentioned in the report.
+         5. Success Principles: Actionable advice (DCA, Rebalancing) presented as a checklist or simple grid.
+         Rationale: This structure moves from "What is possible?" (Simulation) to "How do I do it?" (Strategy) to "What exactly do I buy?" (Assets), mirroring a logical decision-making process.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Simulation Line Chart (Chart.js): Goal: Compare. Shows the trajectory of wealth over 10 years for 3 scenarios. Interaction: Buttons to switch datasets. Justification: Line charts are best for time-series growth.
+         2. Metric Cards: Goal: Inform. Highlights Final Amount and Profit. Interaction: Updates based on scenario selection.
+         3. Portfolio Doughnut Chart (Chart.js): Goal: Relationships/Part-to-Whole. Shows the 70/30 Core-Satellite split. Interaction: Click segment to update explanation text. Justification: Doughnut is intuitive for asset allocation.
+         4. Asset Cards (HTML/Tailwind): Goal: Organize. Displays qualitative info (Pros/Cons) for each investment target. No chart needed, structured text is clearer.
+         5. CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold text-amber-900 tracking-tight">新NISA 資産形成提案書 <span class="text-sm font-normal text-gray-500 ml-2">2026年度版</span></h1>
+            <div class="text-xs md:text-sm bg-amber-100 text-amber-800 px-3 py-1 rounded-full font-medium">月額1万円積立モデル</div>
+        </div>
+    </header>
+
+    <main class="flex-grow">
+        
+        <!-- Hero Intro -->
+        <section class="max-w-4xl mx-auto px-4 py-10 text-center">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4">守りと攻めを両立する<br>次世代の投資戦略</h2>
+            <p class="text-gray-600 leading-relaxed max-w-2xl mx-auto">
+                新NISA制度を最大限に活用し、着実な資産形成（守り）と高いリターン（攻め）の両立を目指します。
+                2026年の最新市場環境を踏まえた、あなたに最適なポートフォリオを見つけましょう。
+            </p>
+        </section>
+
+        <!-- Section 1: Interactive Simulation -->
+        <section class="bg-white py-12 border-y border-gray-100">
+            <div class="max-w-6xl mx-auto px-4">
+                <div class="mb-8 text-center md:text-left">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">📊 10年後の未来予測シミュレーション</h3>
+                    <p class="text-gray-600 text-sm md:text-base">
+                        毎月1万円（元本合計120万円）を積み立てた場合、運用スタイルによって資産はどのように育つのでしょうか。<br>
+                        下のボタンで3つのスタイルを切り替えて比較してください。
+                    </p>
+                </div>
+
+                <!-- Simulation Controls & Display -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                    
+                    <!-- Controls -->
+                    <div class="flex flex-col gap-4 order-2 lg:order-1">
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                            <h4 class="font-bold text-gray-700 mb-3">運用スタイルを選択</h4>
+                            <div class="flex flex-col gap-2">
+                                <button onclick="updateSimulation('conservative')" id="btn-conservative" class="flex items-center justify-between p-3 rounded-lg border transition-all text-left group hover:bg-white hover:shadow-md">
+                                    <div>
+                                        <div class="font-bold text-blue-700">【王道】全世界株式</div>
+                                        <div class="text-xs text-gray-500">利回り想定 5.0%</div>
+                                    </div>
+                                    <div class="text-xl text-blue-500 opacity-0 group-hover:opacity-100 check-icon">✓</div>
+                                </button>
+                                <button onclick="updateSimulation('active')" id="btn-active" class="flex items-center justify-between p-3 rounded-lg border transition-all text-left group hover:bg-white hover:shadow-md">
+                                    <div>
+                                        <div class="font-bold text-amber-600">【積極】米国ハイテク</div>
+                                        <div class="text-xs text-gray-500">利回り想定 12.0%</div>
+                                    </div>
+                                    <div class="text-xl text-amber-500 opacity-0 group-hover:opacity-100 check-icon">✓</div>
+                                </button>
+                                <button onclick="updateSimulation('aggressive')" id="btn-aggressive" class="flex items-center justify-between p-3 rounded-lg border transition-all text-left group hover:bg-white hover:shadow-md">
+                                    <div>
+                                        <div class="font-bold text-red-600">【攻め】集中投資型</div>
+                                        <div class="text-xs text-gray-500">利回り想定 15.0%</div>
+                                    </div>
+                                    <div class="text-xl text-red-500 opacity-0 group-hover:opacity-100 check-icon">✓</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Result Metrics -->
+                        <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-5 rounded-xl border border-amber-100 shadow-sm">
+                            <h4 class="text-sm font-semibold text-amber-800 uppercase tracking-wider mb-4">10年後の想定資産額</h4>
+                            
+                            <div class="mb-4">
+                                <span class="text-xs text-gray-500 block">評価額（元利合計）</span>
+                                <span id="val-total" class="text-4xl font-extrabold text-gray-800 tracking-tight">--万円</span>
+                            </div>
+                            
+                            <div class="flex justify-between items-end border-t border-amber-200 pt-3">
+                                <div>
+                                    <span class="text-xs text-gray-500 block">運用収益</span>
+                                    <span id="val-profit" class="text-xl font-bold text-green-600">--万円</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-xs text-gray-500 block">投資元本</span>
+                                    <span class="text-lg font-medium text-gray-600">120万円</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart Area -->
+                    <div class="col-span-1 lg:col-span-2 order-1 lg:order-2">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                            <div class="chart-container">
+                                <canvas id="simulationChart"></canvas>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2 text-right">※手数料・税金（非課税）を考慮した概算。将来の運用成果を示唆・保証するものではありません。</p>
+                        </div>
+                        <div id="simulation-desc" class="mt-4 p-4 bg-blue-50 text-blue-800 rounded-lg text-sm leading-relaxed border border-blue-100">
+                            <!-- Dynamic text description will appear here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Core-Satellite Strategy -->
+        <section class="py-12 bg-stone-50">
+            <div class="max-w-6xl mx-auto px-4">
+                <div class="mb-10 text-center">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">🛡️ 2026年推奨：コア・サテライト戦略</h3>
+                    <p class="text-gray-600 max-w-3xl mx-auto">
+                        リスクを抑えながらリターンを狙うための黄金比率です。<br>
+                        資産の70%を「守り（コア）」、30%を「攻め（サテライト）」に振り分けることで、安定と成長のバランスを取ります。
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <!-- Pie Chart -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <h4 class="text-center font-bold text-gray-700 mb-4">推奨ポートフォリオ配分</h4>
+                        <div class="chart-container" style="height: 300px; max-height: 300px;">
+                            <canvas id="portfolioChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-gray-400 mt-4">グラフの各要素をクリックすると詳細が表示されます</p>
+                    </div>
+
+                    <!-- Dynamic Details Panel -->
+                    <div class="h-full">
+                        <div id="strategy-detail" class="bg-white p-6 rounded-2xl shadow-md border-l-4 border-amber-500 h-full flex flex-col justify-center">
+                            <span class="text-amber-600 font-bold tracking-widest text-xs uppercase mb-2">詳細情報</span>
+                            <h4 id="detail-title" class="text-2xl font-bold text-gray-800 mb-4">ポートフォリオ構成</h4>
+                            <p id="detail-desc" class="text-gray-600 leading-relaxed mb-6">
+                                左のグラフをクリックして、各資産クラスの役割と推奨銘柄を確認してください。<br><br>
+                                <strong>コア（守り）：</strong> 世界経済全体の成長を取り込む。<br>
+                                <strong>サテライト（攻め）：</strong> 特定の成長分野で超過リターンを狙う。
+                            </p>
+                            <div id="detail-tags" class="flex flex-wrap gap-2">
+                                <!-- Dynamic tags -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Asset Details Grid -->
+        <section class="py-12 bg-white">
+            <div class="max-w-6xl mx-auto px-4">
+                <h3 class="text-2xl font-bold text-gray-800 mb-8 border-l-4 border-amber-600 pl-4">各投資先の詳細分析</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Asset 1: All Country -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200 card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 class="font-bold text-lg text-gray-800">🌍 全世界株式</h4>
+                            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded font-bold">コア資産</span>
+                        </div>
+                        <p class="text-sm font-bold text-gray-500 mb-1">代表銘柄</p>
+                        <p class="text-gray-800 font-medium mb-4">eMAXIS Slim 全世界株式<br>（オール・カントリー）</p>
+                        
+                        <div class="space-y-3 text-sm">
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-blue-600 mb-1">特徴</strong>
+                                日本を含む全世界の株式にこれ1本で分散投資が可能。
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-green-600 mb-1">メリット</strong>
+                                業界最低水準の手数料。管理不要で初心者にも最適。
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-red-500 mb-1">リスク</strong>
+                                市場平均並みの下落は避けられない。
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Asset 2: US Tech -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200 card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 class="font-bold text-lg text-gray-800">💻 米国ハイテク</h4>
+                            <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded font-bold">サテライトA</span>
+                        </div>
+                        <p class="text-sm font-bold text-gray-500 mb-1">代表銘柄</p>
+                        <p class="text-gray-800 font-medium mb-4">iFreeNEXT NASDAQ100<br>FANG+インデックス</p>
+                        
+                        <div class="space-y-3 text-sm">
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-blue-600 mb-1">特徴</strong>
+                                AI、クラウド、半導体など、次世代イノベーション企業群。
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-green-600 mb-1">メリット</strong>
+                                過去10年で圧倒的なパフォーマンスを記録。
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-red-500 mb-1">リスク</strong>
+                                景気敏感で金利上昇に弱い。暴落時は半値になる覚悟が必要。
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Asset 3: India -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200 card-hover">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 class="font-bold text-lg text-gray-800">🍛 インド株式</h4>
+                            <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded font-bold">サテライトB</span>
+                        </div>
+                        <p class="text-sm font-bold text-gray-500 mb-1">代表銘柄</p>
+                        <p class="text-gray-800 font-medium mb-4">auAM Nifty50 インド株式<br>（新興国成長）</p>
+                        
+                        <div class="space-y-3 text-sm">
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-blue-600 mb-1">特徴</strong>
+                                人口世界一、豊富な若年層を背景にした経済成長。
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-green-600 mb-1">メリット</strong>
+                                米中につぐ新たな成長エンジンとしての期待大。
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-100">
+                                <strong class="block text-red-500 mb-1">リスク</strong>
+                                新興国特有の政治・通貨リスクやインフレ懸念。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Success Principles -->
+        <section class="py-12 bg-amber-50">
+            <div class="max-w-5xl mx-auto px-4 text-center">
+                <h3 class="text-2xl font-bold text-gray-800 mb-8">成功のための3つの鉄則</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-5 rounded-lg shadow-sm">
+                        <div class="text-4xl mb-3">🕒</div>
+                        <h4 class="font-bold text-lg mb-2">時間分散</h4>
+                        <p class="text-sm text-gray-600">一括投資せず、毎月一定額を積み立てる「ドル・コスト平均法」で高値掴みのリスクを低減。</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-lg shadow-sm">
+                        <div class="text-4xl mb-3">⚖️</div>
+                        <h4 class="font-bold text-lg mb-2">リバランス</h4>
+                        <p class="text-sm text-gray-600">1年に1度、資産比率を確認。増えすぎた資産を売り、減った資産を買い増してバランスを維持。</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-lg shadow-sm">
+                        <div class="text-4xl mb-3">💰</div>
+                        <h4 class="font-bold text-lg mb-2">非課税枠の最大活用</h4>
+                        <p class="text-sm text-gray-600">成長投資枠をフル活用し、配当や売却益にかかる税金ゼロのメリットを100%享受する。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-gray-300 py-8 text-center text-sm">
+        <p class="mb-2">© 2026 新NISA 資産形成提案シミュレーター</p>
+        <p class="text-xs text-gray-500">本シミュレーションは情報提供を目的としており、投資勧誘を意図するものではありません。<br>投資の最終決定はご自身の判断で行ってください。</p>
+    </footer>
+
+    <script>
+        // --- Data & State ---
+        const simulationData = {
+            conservative: {
+                rate: 0.05,
+                label: '【王道】全世界株式 (5%)',
+                color: 'rgb(59, 130, 246)', // Blue
+                bgColor: 'rgba(59, 130, 246, 0.1)',
+                desc: '<strong>分散重視の安定成長型。</strong>世界経済の平均的な成長に乗るスタイルです。リスクを抑えつつ、銀行預金を大きく上回るリターンを目指します。初心者の方や、まずは土台を作りたい方に最適です。',
+                finalVal: 155,
+                profit: 35
+            },
+            active: {
+                rate: 0.12,
+                label: '【積極】米国ハイテク (12%)',
+                color: 'rgb(217, 119, 6)', // Amber
+                bgColor: 'rgba(217, 119, 6, 0.1)',
+                desc: '<strong>成長重視の積極型。</strong>S&P500やNASDAQ100など、米国経済の強さを享受します。値動きは大きくなりますが、過去の実績では高いリターンを叩き出しています。資産を大きく増やしたい方向けです。',
+                finalVal: 230,
+                profit: 110
+            },
+            aggressive: {
+                rate: 0.15,
+                label: '【攻め】集中投資型 (15%)',
+                color: 'rgb(220, 38, 38)', // Red
+                bgColor: 'rgba(220, 38, 38, 0.1)',
+                desc: '<strong>ハイリスク・ハイリターン型。</strong>FANG+やインド株など、特定の成長エンジンに集中投資します。成功すれば大きな利益を得られますが、暴落時のダメージも覚悟が必要です。サテライト枠での活用が推奨されます。',
+                finalVal: 275,
+                profit: 155
+            }
+        };
+
+        const years = Array.from({length: 11}, (_, i) => i); // 0 to 10
+        const principal = years.map(y => y * 12); // 120k per year
+
+        let simChartInstance = null;
+        let portfolioChartInstance = null;
+
+        // --- Calculation Logic ---
+        function calculateGrowth(rate, years) {
+            let data = [0];
+            let currentAmount = 0;
+            const monthlyInvestment = 1; // 10k JPY unit
+            const monthlyRate = rate / 12;
+
+            for (let i = 1; i <= years; i++) {
+                // Approximate annual calculation for smoother chart points
+                // Precise monthly compounding: FV = P * ((1+r)^n - 1) / r
+                let months = i * 12;
+                let fv = monthlyInvestment * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+                data.push(fv);
+            }
+            return data;
+        }
+
+        // --- Chart Initialization ---
+        function initCharts() {
+            // 1. Simulation Chart
+            const ctxSim = document.getElementById('simulationChart').getContext('2d');
+            
+            // Pre-calculate data for all scenarios
+            const dataConservative = calculateGrowth(0.05, 10);
+            const dataActive = calculateGrowth(0.12, 10);
+            const dataAggressive = calculateGrowth(0.15, 10);
+
+            simChartInstance = new Chart(ctxSim, {
+                type: 'line',
+                data: {
+                    labels: years.map(y => `${y}年後`),
+                    datasets: [
+                        {
+                            label: '投資元本',
+                            data: principal,
+                            borderColor: '#9ca3af',
+                            borderDash: [5, 5],
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0
+                        },
+                        {
+                            label: simulationData.conservative.label,
+                            data: dataConservative,
+                            borderColor: simulationData.conservative.color,
+                            backgroundColor: simulationData.conservative.bgColor,
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += Math.round(context.parsed.y) + '万円';
+                                    }
+                                    return label;
+                                }
+                            }
+                        },
+                        legend: { position: 'bottom' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: '資産額 (万円)' }
+                        }
+                    }
+                }
+            });
+
+            // 2. Portfolio Doughnut Chart
+            const ctxPie = document.getElementById('portfolioChart').getContext('2d');
+            portfolioChartInstance = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['コア資産 (守り): 全世界株式', 'サテライト (攻め): 米国ハイテク/インド'],
+                    datasets: [{
+                        data: [70, 30],
+                        backgroundColor: [
+                            'rgb(59, 130, 246)', // Blue
+                            'rgb(245, 158, 11)', // Amber
+                        ],
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (e, activeElements) => {
+                        if (activeElements.length > 0) {
+                            const index = activeElements[0].index;
+                            updateStrategyDetail(index);
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.raw + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Initial UI Update
+            updateSimulation('conservative');
+        }
+
+        // --- Interaction Functions ---
+        function updateSimulation(scenarioKey) {
+            const data = simulationData[scenarioKey];
+            const calculatedData = calculateGrowth(data.rate, 10);
+
+            // Update Chart
+            simChartInstance.data.datasets[1].label = data.label;
+            simChartInstance.data.datasets[1].data = calculatedData;
+            simChartInstance.data.datasets[1].borderColor = data.color;
+            simChartInstance.data.datasets[1].backgroundColor = data.bgColor;
+            simChartInstance.update();
+
+            // Update Metrics
+            document.getElementById('val-total').innerText = `約 ${data.finalVal}万円`;
+            document.getElementById('val-profit').innerText = `+${data.profit}万円`;
+            document.getElementById('simulation-desc').innerHTML = data.desc;
+
+            // Update Buttons State
+            ['conservative', 'active', 'aggressive'].forEach(key => {
+                const btn = document.getElementById(`btn-${key}`);
+                const isSelected = key === scenarioKey;
+                
+                if (isSelected) {
+                    btn.classList.add('bg-gray-50', 'ring-2', 'ring-offset-1');
+                    if(key === 'conservative') btn.classList.add('ring-blue-500');
+                    if(key === 'active') btn.classList.add('ring-amber-500');
+                    if(key === 'aggressive') btn.classList.add('ring-red-500');
+                    btn.querySelector('.check-icon').classList.remove('opacity-0');
+                } else {
+                    btn.classList.remove('bg-gray-50', 'ring-2', 'ring-offset-1', 'ring-blue-500', 'ring-amber-500', 'ring-red-500');
+                    btn.querySelector('.check-icon').classList.add('opacity-0');
+                }
+            });
+        }
+
+        function updateStrategyDetail(index) {
+            const titleEl = document.getElementById('detail-title');
+            const descEl = document.getElementById('detail-desc');
+            const tagsEl = document.getElementById('detail-tags');
+            const container = document.getElementById('strategy-detail');
+
+            // Reset borders
+            container.className = "bg-white p-6 rounded-2xl shadow-md border-l-4 h-full flex flex-col justify-center transition-all duration-300";
+
+            if (index === 0) {
+                // Core
+                container.classList.add('border-blue-500');
+                titleEl.innerText = "コア資産 (70%): 守りの要";
+                titleEl.className = "text-2xl font-bold text-blue-700 mb-4";
+                descEl.innerHTML = `
+                    <strong>目的:</strong> 世界経済の成長に連動し、長期的に安定したリターンを目指します。<br><br>
+                    <strong>推奨銘柄:</strong> eMAXIS Slim 全世界株式（オール・カントリー）<br>
+                    <strong>特徴:</strong> 日本を含む全世界の株式にこれ1本で分散投資。管理の手間が少なく、手数料も激安です。
+                `;
+                tagsEl.innerHTML = `
+                    <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded font-bold">安定成長</span>
+                    <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded font-bold">世界分散</span>
+                    <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded font-bold">長期保有</span>
+                `;
+            } else {
+                // Satellite
+                container.classList.add('border-amber-500');
+                titleEl.innerText = "サテライト資産 (30%): 攻めの主役";
+                titleEl.className = "text-2xl font-bold text-amber-700 mb-4";
+                descEl.innerHTML = `
+                    <strong>目的:</strong> 特定の成長分野に集中し、市場平均を上回るリターンを狙います。<br><br>
+                    <strong>推奨銘柄:</strong> NASDAQ100（米国ハイテク）やインド株式ファンド<br>
+                    <strong>特徴:</strong> 変動リスクは高いですが、AI革命や新興国の人口ボーナスなど、強力なトレンドに乗ることができます。
+                `;
+                tagsEl.innerHTML = `
+                    <span class="px-2 py-1 bg-amber-100 text-amber-800 text-xs rounded font-bold">高リターン</span>
+                    <span class="px-2 py-1 bg-amber-100 text-amber-800 text-xs rounded font-bold">ハイテク</span>
+                    <span class="px-2 py-1 bg-amber-100 text-amber-800 text-xs rounded font-bold">新興国</span>
+                `;
+            }
+        }
+
+        // --- Init ---
+        window.addEventListener('load', initCharts);
+
+    </script>
+</body>
+</html>
